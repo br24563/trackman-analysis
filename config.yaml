@@ -1,0 +1,65 @@
+# Settings for the Trackman analysis.
+# Coaches and analysts change numbers here; the code reads them on every run.
+
+paths:
+  raw_dir: data/raw            # every *.csv under this folder (and its subfolders) is loaded
+  table: data/pitches.parquet  # the cleaned one-row-per-pitch table that everything else reads
+  roster: data/roster.csv      # optional. Columns: Id, Name. Fills in names when an export has only IDs.
+
+# Some exports name a column differently. Map the variant name to the standard Trackman name.
+# Example:   "Exit Speed": ExitSpeed
+column_aliases: {}
+
+# Text Trackman writes where a value is missing. Converted to blank on load.
+missing_values: [Undefined]
+
+# Which way each left/right column counts as positive: third_base or first_base.
+# Worked out from the Mendeley V3 sample (see docs/FRAMEWORK.md, "Sign conventions").
+# trackman/checks.py re-checks these on every load, so a wrong setting stops the load
+# instead of producing mirrored charts.
+conventions:
+  PlateLocSide: third_base
+  RelSide: third_base
+  HorzBreak: third_base
+  Direction: first_base
+  Bearing: first_base
+
+# Fixed strike zone, in feet. PlateLocSide is measured from the middle of the plate.
+zone:
+  half_width_ft: 0.83   # half the plate (0.708 ft) plus the ball's radius
+  bottom_ft: 1.5
+  top_ft: 3.5
+
+thresholds:
+  hard_hit_mph: 95       # about the top quarter of college balls in play in the sample
+  sweet_spot_min_deg: 8
+  sweet_spot_max_deg: 32
+  pull_deg: 15           # beyond this many degrees to the batter's pull side counts as "pull"
+
+# Pitch speeds (mph) that split hitters' results into velocity bands: <80, 80-85, 85-90, 90+
+velo_bands: [80, 85, 90]
+
+# Trackman rates how well it tracked each pitch and batted ball:
+# Estimated < Low < Medium < High. Readings below these levels are left out.
+min_tracking_confidence:
+  pitch: High        # in the sample only 7 of 3,344 pitches are below High
+  # Keep every batted ball that has a reading. Trackman tracks most ground balls at
+  # Low or Estimated (159 of 261 in the sample), and those are the weak, chopped ones
+  # (median 75 mph, -16 degrees). Dropping them would make hitters look better than they are.
+  hit: Estimated
+
+pitch_types:
+  # Make operator tags and automatic types use the same names.
+  rename:
+    ChangeUp: Changeup
+    FourSeamFastBall: Four-Seam
+    TwoSeamFastBall: Sinker
+  # Tags that mean "no real tag": fall back to Trackman's automatic type.
+  ignore_tags: [Other]
+  # Operators often tag every fastball as just "Fastball". When they do, the
+  # automatic type (Four-Seam or Sinker) supplies the detail.
+  generic_fastball: Fastball
+  groups:
+    Fastball: [Fastball, Four-Seam, Sinker, Cutter]
+    Breaking: [Slider, Sweeper, Curveball, Slurve, Knuckle Curve]
+    Offspeed: [Changeup, Splitter, Knuckleball, Forkball]
